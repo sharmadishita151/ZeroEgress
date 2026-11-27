@@ -7,8 +7,10 @@
 [![React](https://img.shields.io/badge/React-18-cyan.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38bdf8.svg)](https://tailwindcss.com/)
 [![Express](https://img.shields.io/badge/Express-4.21-lightgrey.svg)](https://expressjs.com/)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Auth-emerald.svg)](https://supabase.com/)
+[![Vercel](https://img.shields.io/badge/Vercel-Deploy%20Ready-black.svg?logo=vercel)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsharmadishita151%2FZeroEgress&root-directory=client)
 [![Render](https://img.shields.io/badge/Render-Deploy%20Ready-46e3b7.svg)](https://render.com/)
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsharmadishita151%2FZeroEgress&root-directory=client)
 
 ---
 
@@ -152,45 +154,39 @@ npm run typecheck
 
 ## Production Cloud Deployment
 
-ZeroEgress is production-ready for deployment on **Render** (Frontend Static Site + Backend Web Service) and **Supabase** (PostgreSQL + Auth).
+### 1. Deploy Frontend on Vercel & Connect GitHub (One-Click)
 
-### Step 1: Deploy Database on Supabase
+Click the button below to deploy ZeroEgress directly to Vercel and connect continuous deployment from your GitHub repository:
 
-1. Create a project at [supabase.com](https://supabase.com).
-2. Open the **SQL Editor** in the Supabase Dashboard.
-3. Paste and run the migration file from [supabase/migrations/001_initial_schema.sql](supabase/migrations/001_initial_schema.sql).
-4. Copy your project's **Project URL**, **Anon Key**, and **Service Role Key** from **Settings > API**.
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsharmadishita151%2FZeroEgress&root-directory=client)
 
-### Step 2: Deploy on Render via Blueprint (`render.yaml`)
+Or configure it manually on Vercel:
+1. Log into [Vercel](https://vercel.com/new).
+2. Click **Import** next to `sharmadishita151/ZeroEgress`.
+3. In Project Settings, set **Root Directory** to `client`.
+4. Framework Preset: **Vite** (Build Command: `npm run build`, Output Directory: `dist`).
+5. Click **Deploy**.
+6. [client/vercel.json](client/vercel.json) handles SPA rewrites (`/* -> /index.html`) so refreshing routes never causes 404s.
+
+#### Connecting an Existing Vercel Project (e.g. `client-nu-henna-67`):
+1. In your Vercel Dashboard, select your project.
+2. Go to **Settings > Git**.
+3. Under **Connected Git Repository**, select **GitHub** and link `sharmadishita151/ZeroEgress`.
+4. Set **Production Branch** to `main`. Every future `git push` will now auto-deploy.
+
+---
+
+### 2. (Optional) Deploy Control Plane API on Render via Blueprint (`render.yaml`)
 
 ZeroEgress includes a pre-configured [render.yaml](render.yaml) Blueprint:
 
-1. Push your repository to GitHub or GitLab.
-2. Log into [Render](https://render.com) and click **New > Blueprint**.
-3. Connect your repository. Render will automatically detect `render.yaml` and configure two services:
-   * **`zeroegress-api`** (Node.js Web Service)
-   * **`zeroegress`** (Static Site)
-4. Populate the environment variables in the Render Dashboard:
+1. Log into [Render](https://render.com) and click **New > Blueprint**.
+2. Connect `sharmadishita151/ZeroEgress`. Render will automatically detect `render.yaml` and configure the backend service.
+3. Configure environment variables in the Render Dashboard:
+   - `CLIENT_ORIGIN`: `https://client-nu-henna-67.vercel.app`
+   - `GEMINI_API_KEY`: *(Optional)* Google Gemini API key for server-side synthetic test data.
+4. Click **Apply**.
 
-#### Backend (`zeroegress-api`) Environment Variables
-| Key | Description | Example / Default |
-| :--- | :--- | :--- |
-| `NODE_ENV` | Environment mode | `production` |
-| `PORT` | Web service listening port | `4000` |
-| `CLIENT_ORIGIN` | Allowed frontend origin(s) | `https://zeroegress.onrender.com` |
-| `SUPABASE_URL` | Supabase Project URL | `https://your-project.supabase.co` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Admin Secret Key | `eyJhbGciOi...` |
-| `GEMINI_API_KEY` | Google Gemini API Key | `AIzaSy...` |
-
-#### Frontend (`zeroegress`) Environment Variables
-| Key | Description | Example / Default |
-| :--- | :--- | :--- |
-| `VITE_API_BASE_URL` | URL to `zeroegress-api` | `https://zeroegress-api.onrender.com/api` |
-| `VITE_SUPABASE_URL` | Supabase Project URL | `https://your-project.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | Supabase Public Anon Key | `eyJhbGciOi...` |
-
-5. Click **Apply**. Render will automatically build both services.
-6. The `public/_redirects` file (`/* /index.html 200`) ensures client-side routing on routes like `/presets`, `/synthetic-lab`, and `/audit-history` functions with zero 404 errors.
 
 ---
 
