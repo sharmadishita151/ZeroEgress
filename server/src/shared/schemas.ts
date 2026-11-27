@@ -79,9 +79,17 @@ export const CreatePresetSchema = z.object({
 
 export type CreatePresetInput = z.infer<typeof CreatePresetSchema>;
 
-export interface SanitizationPresetRecord extends CreatePresetInput {
+export interface SanitizationPresetRecord {
   id: string;
   user_id: string;
+  name: string;
+  domain: DocumentDomain;
+  redaction_mode: RedactionMode;
+  enabled_categories: EnabledCategories;
+  strict_luhn: boolean;
+  strict_verhoeff: boolean;
+  preserve_csv_structure: boolean;
+  full_mask_style: FullMaskStyle;
   created_at: string;
   updated_at: string;
 }
@@ -102,9 +110,19 @@ export const CreateAuditLogSchema = z.object({
 
 export type CreateAuditLogInput = z.infer<typeof CreateAuditLogSchema>;
 
-export interface AuditLogRecord extends CreateAuditLogInput {
+export interface AuditLogRecord {
   id: string;
   user_id: string;
+  session_label: string;
+  document_domain: DocumentDomain;
+  file_format: 'TEXT' | 'TXT' | 'CSV';
+  redaction_mode: RedactionMode;
+  total_characters: number;
+  total_entities_redacted: number;
+  false_positives_filtered: number;
+  category_counts: CategoryCounts;
+  processing_time_ms: number;
+  ai_compliance_summary?: string;
   created_at: string;
 }
 

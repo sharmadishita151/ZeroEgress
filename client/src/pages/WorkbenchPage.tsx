@@ -94,7 +94,7 @@ export const WorkbenchPage: React.FC = () => {
     if (pendingPreset) {
       try {
         const parsed = JSON.parse(pendingPreset);
-        setConfig((prev) => ({
+        setConfig((prev: SanitizationConfig) => ({
           ...prev,
           mode: parsed.redaction_mode || prev.mode,
           enabledCategories: parsed.enabled_categories || prev.enabledCategories,
