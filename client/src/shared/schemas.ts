@@ -148,6 +148,7 @@ export interface ComplianceBriefResponse {
   applicableFrameworks: string[];
   executiveSummary: string;
   remediationAdvice: string;
+  sourceEngine?: 'GEMINI_2_5_FLASH' | 'LOCAL_COMPLIANCE_RULES_ENGINE';
 }
 
 export interface SyntheticDatasetResponse {
@@ -155,6 +156,7 @@ export interface SyntheticDatasetResponse {
   domain: DocumentDomain;
   format: 'TEXT' | 'CSV';
   syntheticContent: string;
+  sourceEngine?: 'GEMINI_2_5_FLASH' | 'LOCAL_SYNTHETIC_ENGINE';
   embeddedEntityManifest: {
     EMAIL: number;
     PHONE: number;

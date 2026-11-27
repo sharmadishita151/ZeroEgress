@@ -4,12 +4,12 @@ import {
   ComplianceBriefRequestSchema,
 } from '../shared/schemas.js';
 import { generateSyntheticDataset, generateComplianceBrief } from '../services/aiService.js';
-import { optionalAuth } from '../middleware/authMiddleware.js';
 
 export const aiRouter = Router();
 
 // POST /api/ai/generate-synthetic
-aiRouter.post('/generate-synthetic', optionalAuth, async (req: Request, res: Response) => {
+// Publicly accessible to support both guest and signed-in workbench runs
+aiRouter.post('/generate-synthetic', async (req: Request, res: Response) => {
   const parseResult = GenerateSyntheticRequestSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({
@@ -30,7 +30,8 @@ aiRouter.post('/generate-synthetic', optionalAuth, async (req: Request, res: Res
 });
 
 // POST /api/ai/compliance-brief
-aiRouter.post('/compliance-brief', optionalAuth, async (req: Request, res: Response) => {
+// Publicly accessible to allow instant compliance evaluations for guest receipts
+aiRouter.post('/compliance-brief', async (req: Request, res: Response) => {
   const parseResult = ComplianceBriefRequestSchema.safeParse(req.body);
   if (!parseResult.success) {
     return res.status(400).json({

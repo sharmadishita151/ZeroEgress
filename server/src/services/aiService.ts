@@ -1,5 +1,5 @@
 import { Type } from '@google/genai';
-import { ai, GEMINI_MODEL, isGeminiConfigured } from '../lib/gemini.js';
+import { getGeminiClient, GEMINI_MODEL } from '../lib/gemini.js';
 import {
   GenerateSyntheticRequest,
   SyntheticDatasetResponse,
@@ -79,8 +79,9 @@ export async function generateSyntheticDataset(
   params: GenerateSyntheticRequest
 ): Promise<SyntheticDatasetResponse> {
   const { domain, format, rowCount } = params;
+  const ai = getGeminiClient();
 
-  if (isGeminiConfigured) {
+  if (ai) {
     try {
       const userPrompt = `Generate a realistic synthetic dataset for the domain "${domain}" in format "${format}" (${rowCount} records/entries).
 Embed a natural mix of synthetic PII entities: emails, phone numbers (+91 and +1), IPv4 addresses, Indian PAN numbers, Verhoeff-valid 12-digit Aadhaar numbers, and Luhn-valid credit card numbers, alongside realistic non-PII noise (timestamps, HTTP status codes, 16-digit non-Luhn order IDs, version strings like 2.14.0) to test false-positive resistance.`;
@@ -98,14 +99,20 @@ Embed a natural mix of synthetic PII entities: emails, phone numbers (+91 and +1
 
       const responseText = response.text || '';
       const parsed = JSON.parse(responseText);
-      return parsed as SyntheticDatasetResponse;
+      return {
+        ...parsed,
+        sourceEngine: 'GEMINI_2_5_FLASH',
+      } as SyntheticDatasetResponse;
     } catch (err: any) {
       console.warn('Gemini API call failed, falling back to algorithmic synthetic generator:', err.message);
     }
   }
 
   // Fallback: Deterministic high-entropy algorithmic synthetic generator
-  return generateDeterministicSynthetic(domain, format, rowCount);
+  return {
+    ...generateDeterministicSynthetic(domain, format, rowCount),
+    sourceEngine: 'LOCAL_SYNTHETIC_ENGINE',
+  };
 }
 
 /**
@@ -115,8 +122,9 @@ export async function generateComplianceBrief(
   params: ComplianceBriefRequest
 ): Promise<ComplianceBriefResponse> {
   const { document_domain, redaction_mode, category_counts, false_positives_filtered } = params;
+  const ai = getGeminiClient();
 
-  if (isGeminiConfigured) {
+  if (ai) {
     try {
       const userPrompt = `Analyze these anonymized PII sanitization metrics (no raw data was transmitted):
 - Document Domain: ${document_domain}
@@ -139,14 +147,20 @@ Provide a structured compliance assessment covering regulatory exposure (GDPR / 
 
       const responseText = response.text || '';
       const parsed = JSON.parse(responseText);
-      return parsed as ComplianceBriefResponse;
+      return {
+        ...parsed,
+        sourceEngine: 'GEMINI_2_5_FLASH',
+      } as ComplianceBriefResponse;
     } catch (err: any) {
       console.warn('Gemini API call failed, falling back to rule-based compliance engine:', err.message);
     }
   }
 
   // Rule-based compliance assessment fallback
-  return generateDeterministicComplianceBrief(params);
+  return {
+    ...generateDeterministicComplianceBrief(params),
+    sourceEngine: 'LOCAL_COMPLIANCE_RULES_ENGINE',
+  };
 }
 
 // --- DETERMINISTIC FALLBACK GENERATORS ---

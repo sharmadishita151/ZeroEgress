@@ -197,7 +197,7 @@ export const SyntheticLabPage: React.FC = () => {
             className="flex items-center space-x-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-vault-950 transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)] hover:shadow-[0_0_25px_rgba(6,182,212,0.4)]"
           >
             <Sparkles className={`w-4 h-4 ${isGenerating ? 'animate-spin' : ''}`} />
-            <span>{isGenerating ? 'Synthesizing with Gemini...' : 'Generate Synthetic Dataset'}</span>
+            <span>{isGenerating ? 'Synthesizing Dataset...' : 'Generate Synthetic Dataset'}</span>
           </button>
         </div>
       </div>
@@ -207,10 +207,21 @@ export const SyntheticLabPage: React.FC = () => {
         <div className="bg-vault-900/90 border border-vault-800 rounded-2xl p-5 shadow-2xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-vault-800 pb-3">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center space-x-2">
+              <h3 className="text-base font-bold text-white flex flex-wrap items-center gap-2">
                 <span>{generatedData.title}</span>
                 <span className="px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-800/60 font-mono text-xs">
                   {generatedData.format}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                    generatedData.sourceEngine === 'LOCAL_SYNTHETIC_ENGINE'
+                      ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/80'
+                      : 'bg-indigo-950/80 text-indigo-300 border border-indigo-800/80'
+                  }`}
+                >
+                  {generatedData.sourceEngine === 'LOCAL_SYNTHETIC_ENGINE'
+                    ? 'Generated via Local Synthetic Engine'
+                    : 'Powered by Gemini 2.5 Flash'}
                 </span>
               </h3>
               <p className="text-xs text-slate-400 font-mono mt-0.5">

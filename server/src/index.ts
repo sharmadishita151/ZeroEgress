@@ -59,7 +59,8 @@ app.use(
         allowedOrigins.includes(normalizedOrigin) ||
         normalizedOrigin.startsWith('http://localhost:') ||
         normalizedOrigin.startsWith('http://127.0.0.1:') ||
-        normalizedOrigin.endsWith('.onrender.com')
+        normalizedOrigin.endsWith('.onrender.com') ||
+        normalizedOrigin.endsWith('.vercel.app')
       ) {
         callback(null, true);
       } else {

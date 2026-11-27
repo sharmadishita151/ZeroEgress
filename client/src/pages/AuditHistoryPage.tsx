@@ -15,6 +15,8 @@ export const AuditHistoryPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [complianceBriefs, setComplianceBriefs] = useState<Record<string, ComplianceBriefResponse>>({});
   const [loadingBriefId, setLoadingBriefId] = useState<string | null>(null);
+  const [errorBriefId, setErrorBriefId] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   useEffect(() => {
     loadAuditLogs();
@@ -35,6 +37,8 @@ export const AuditHistoryPage: React.FC = () => {
   const handleRequestComplianceBrief = async (log: AuditLogRecord) => {
     if (loadingBriefId) return;
     setLoadingBriefId(log.id);
+    setErrorBriefId(null);
+    setErrorMessage(null);
 
     try {
       const brief = await api.getComplianceBrief({
@@ -49,7 +53,8 @@ export const AuditHistoryPage: React.FC = () => {
         [log.id]: brief,
       }));
     } catch (err: any) {
-      alert(`Compliance brief generation failed: ${err.message || 'Error'}`);
+      setErrorBriefId(log.id);
+      setErrorMessage(err.message || 'Unable to generate compliance brief.');
     } finally {
       setLoadingBriefId(null);
     }
@@ -178,14 +183,40 @@ export const AuditHistoryPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* AI Compliance Brief Card (if fetched) */}
+                {/* Inline Error Banner if brief request failed */}
+                {errorBriefId === log.id && errorMessage && (
+                  <div className="mt-3 p-3 rounded-xl bg-rose-950/50 border border-rose-800/60 text-rose-300 text-xs flex items-center justify-between">
+                    <span>{errorMessage}</span>
+                    <button
+                      onClick={() => handleRequestComplianceBrief(log)}
+                      className="px-2 py-1 rounded bg-rose-900/60 hover:bg-rose-800 text-rose-200 text-[10px] font-semibold"
+                    >
+                      Retry
+                    </button>
+                  </div>
+                )}
+
+                {/* AI / Local Rules Compliance Brief Card (if fetched) */}
                 {brief && (
                   <div className="mt-3 bg-vault-950 border border-cyan-800/40 rounded-xl p-4 space-y-2.5 animate-in fade-in duration-150">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-white flex items-center space-x-1.5">
-                        <ShieldCheck className="w-4 h-4 text-cyan-400" />
-                        <span>AI Compliance Assessment (Gemini 2.5 Flash)</span>
-                      </span>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-bold text-white flex items-center space-x-1.5">
+                          <ShieldCheck className="w-4 h-4 text-cyan-400" />
+                          <span>Regulatory Compliance Brief</span>
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono ${
+                            brief.sourceEngine === 'LOCAL_COMPLIANCE_RULES_ENGINE'
+                              ? 'bg-cyan-950/80 text-cyan-300 border border-cyan-800/80'
+                              : 'bg-indigo-950/80 text-indigo-300 border border-indigo-800/80'
+                          }`}
+                        >
+                          {brief.sourceEngine === 'LOCAL_COMPLIANCE_RULES_ENGINE'
+                            ? 'Generated via Local Compliance Rules Engine'
+                            : 'Powered by Gemini 2.5 Flash'}
+                        </span>
+                      </div>
 
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
