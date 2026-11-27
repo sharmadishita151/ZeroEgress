@@ -1,34 +1,85 @@
 import { Router, Request, Response } from 'express';
 import { CreatePresetSchema, SanitizationPresetRecord } from '../shared/schemas.js';
 import { requireAuth } from '../middleware/authMiddleware.js';
-import { supabaseAdmin, isSupabaseConfigured } from '../lib/supabaseAdmin.js';
 
 export const presetsRouter = Router();
 
-// In-memory fallback cache when Supabase database is offline / guest mode
+// In-memory store for user policy presets
 const inMemoryPresets = new Map<string, SanitizationPresetRecord[]>();
+
+// Preload default system presets for guest user
+const DEFAULT_SYSTEM_PRESETS: SanitizationPresetRecord[] = [
+  {
+    id: 'sys-preset-1',
+    user_id: '00000000-0000-0000-0000-000000000001',
+    name: 'HIPAA Clinical Strict',
+    domain: 'CLINICAL_NOTES',
+    redaction_mode: 'FULL_MASK',
+    enabled_categories: {
+      EMAIL: true,
+      PHONE: true,
+      IP_ADDRESS: true,
+      IN_PAN: true,
+      IN_AADHAAR: true,
+      CREDIT_CARD: true,
+    },
+    strict_luhn: true,
+    strict_verhoeff: true,
+    preserve_csv_structure: true,
+    full_mask_style: 'CATEGORY_TAG',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'sys-preset-2',
+    user_id: '00000000-0000-0000-0000-000000000001',
+    name: 'India DPDP Act KYC Mask',
+    domain: 'SUPPORT_TICKETS',
+    redaction_mode: 'PARTIAL_MASK',
+    enabled_categories: {
+      EMAIL: true,
+      PHONE: true,
+      IP_ADDRESS: false,
+      IN_PAN: true,
+      IN_AADHAAR: true,
+      CREDIT_CARD: true,
+    },
+    strict_luhn: true,
+    strict_verhoeff: true,
+    preserve_csv_structure: true,
+    full_mask_style: 'CATEGORY_TAG',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+  {
+    id: 'sys-preset-3',
+    user_id: '00000000-0000-0000-0000-000000000001',
+    name: 'Support Log Pseudonymizer',
+    domain: 'APPLICATION_LOGS',
+    redaction_mode: 'PSEUDONYMIZE',
+    enabled_categories: {
+      EMAIL: true,
+      PHONE: true,
+      IP_ADDRESS: true,
+      IN_PAN: false,
+      IN_AADHAAR: false,
+      CREDIT_CARD: true,
+    },
+    strict_luhn: true,
+    strict_verhoeff: true,
+    preserve_csv_structure: true,
+    full_mask_style: 'CATEGORY_TAG',
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  },
+];
+
+inMemoryPresets.set('00000000-0000-0000-0000-000000000001', DEFAULT_SYSTEM_PRESETS);
 
 // GET /api/presets
 presetsRouter.get('/', requireAuth, async (req: Request, res: Response) => {
   const userId = req.user!.id;
-
-  if (isSupabaseConfigured) {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('sanitization_presets')
-        .select('*')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false });
-
-      if (!error && data) {
-        return res.json({ presets: data });
-      }
-    } catch {
-      // Fallback to in-memory
-    }
-  }
-
-  const userPresets = inMemoryPresets.get(userId) || [];
+  const userPresets = inMemoryPresets.get(userId) || DEFAULT_SYSTEM_PRESETS;
   return res.json({ presets: userPresets });
 });
 
@@ -44,25 +95,6 @@ presetsRouter.post('/', requireAuth, async (req: Request, res: Response) => {
 
   const userId = req.user!.id;
   const input = parseResult.data;
-
-  if (isSupabaseConfigured) {
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('sanitization_presets')
-        .insert({
-          user_id: userId,
-          ...input,
-        })
-        .select()
-        .single();
-
-      if (!error && data) {
-        return res.status(201).json({ preset: data });
-      }
-    } catch {
-      // Fallback
-    }
-  }
 
   const newRecord: SanitizationPresetRecord = {
     ...input,
@@ -82,22 +114,6 @@ presetsRouter.post('/', requireAuth, async (req: Request, res: Response) => {
 presetsRouter.delete('/:id', requireAuth, async (req: Request, res: Response) => {
   const { id } = req.params;
   const userId = req.user!.id;
-
-  if (isSupabaseConfigured) {
-    try {
-      const { error } = await supabaseAdmin
-        .from('sanitization_presets')
-        .delete()
-        .eq('id', id)
-        .eq('user_id', userId);
-
-      if (!error) {
-        return res.json({ success: true, deletedId: id });
-      }
-    } catch {
-      // Fallback
-    }
-  }
 
   const existing = inMemoryPresets.get(userId) || [];
   inMemoryPresets.set(

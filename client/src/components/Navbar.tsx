@@ -10,34 +10,30 @@ import {
   User,
   LogOut,
 } from 'lucide-react';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { User as SupabaseUser } from '@supabase/supabase-js';
+
+interface LocalUser {
+  email: string;
+}
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
-  const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null);
+  const [currentUser, setCurrentUser] = useState<LocalUser | null>(null);
 
   useEffect(() => {
-    if (isSupabaseConfigured) {
-      supabase.auth.getUser().then(({ data }) => {
-        setCurrentUser(data.user);
-      });
-
-      const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
-        setCurrentUser(session?.user || null);
-      });
-
-      return () => {
-        authListener.subscription.unsubscribe();
-      };
+    try {
+      const stored = localStorage.getItem('zeroegress_user');
+      if (stored) {
+        setCurrentUser(JSON.parse(stored));
+      }
+    } catch {
+      // ignore
     }
   }, []);
 
-  const handleSignOut = async () => {
-    if (isSupabaseConfigured) {
-      await supabase.auth.signOut();
-      setCurrentUser(null);
-    }
+  const handleSignOut = () => {
+    localStorage.removeItem('zeroegress_user');
+    localStorage.removeItem('zeroegress_auth_token');
+    setCurrentUser(null);
   };
 
   const navItems = [
@@ -127,11 +123,11 @@ export const Navbar: React.FC = () => {
             ) : (
               <Link
                 to="/auth"
-                aria-label="Sign in to sync policy presets and audit logs"
+                aria-label="Sign in to session"
                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-vault-850 hover:bg-vault-800 border border-vault-700 text-slate-200 hover:text-cyan-300 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
               >
                 <Lock className="w-3.5 h-3.5 text-cyan-400" aria-hidden="true" />
-                <span>{isSupabaseConfigured ? 'Sign In / Sync' : 'Auth (Local Guest)'}</span>
+                <span>Local Session</span>
               </Link>
             )}
           </div>

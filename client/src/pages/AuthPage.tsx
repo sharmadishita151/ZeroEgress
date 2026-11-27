@@ -1,41 +1,33 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
-import { ShieldCheck, Lock, Mail, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Lock, Mail, ArrowRight, UserCheck } from 'lucide-react';
 
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleAuth = async (e: React.FormEvent) => {
+  const handleAuth = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isSupabaseConfigured) {
-      setMessage('Supabase credentials are not configured in .env. You can continue using ZeroEgress in local guest mode!');
+    if (!email.trim() || !email.includes('@')) {
+      setMessage('Please enter a valid email address.');
       return;
     }
 
-    setIsSubmitting(true);
-    setMessage(null);
+    const userObj = {
+      email: email.trim(),
+      id: crypto.randomUUID(),
+    };
 
-    try {
-      if (isSignUp) {
-        const { error } = await supabase.auth.signUp({ email, password });
-        if (error) throw error;
-        setMessage('Check your email for the confirmation link!');
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        navigate('/');
-      }
-    } catch (err: any) {
-      setMessage(err.message || 'Authentication failed.');
-    } finally {
-      setIsSubmitting(false);
-    }
+    localStorage.setItem('zeroegress_user', JSON.stringify(userObj));
+    localStorage.setItem('zeroegress_auth_token', `user-${userObj.id}`);
+    navigate('/');
+  };
+
+  const handleContinueAsGuest = () => {
+    localStorage.removeItem('zeroegress_user');
+    localStorage.setItem('zeroegress_auth_token', 'guest-token');
+    navigate('/');
   };
 
   return (
@@ -48,7 +40,7 @@ export const AuthPage: React.FC = () => {
           ZeroEgress <span className="text-cyan-400">Control Plane</span>
         </h1>
         <p className="text-xs text-slate-400">
-          Sign in to sync your sanitization policy presets and audit logs across browser sessions.
+          Sign in to your local workbench profile. No external database or network dependencies required.
         </p>
       </div>
 
@@ -56,10 +48,10 @@ export const AuthPage: React.FC = () => {
       <div className="bg-emerald-950/40 border border-emerald-800/40 rounded-xl p-3 text-xs text-emerald-300 space-y-1">
         <p className="font-semibold flex items-center space-x-1.5">
           <Lock className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Zero-PII Storage Guarantee</span>
+          <span>Autonomous Local-First Architecture</span>
         </p>
         <p className="text-[11px] text-slate-400">
-          Supabase PostgreSQL stores only user credentials, rule toggles, and anonymized aggregate count receipts. Raw text is never sent.
+          All rule toggles, policy presets, and audit metrics run strictly inside your browser runtime and local in-memory store.
         </p>
       </div>
 
@@ -67,7 +59,7 @@ export const AuthPage: React.FC = () => {
         <form onSubmit={handleAuth} className="space-y-3 text-xs">
           <div>
             <label htmlFor="auth-email-input" className="text-slate-300 font-semibold block mb-1">
-              Email Address
+              Developer / Analyst Email
             </label>
             <div className="relative">
               <input
@@ -79,57 +71,33 @@ export const AuthPage: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full bg-vault-950 border border-vault-700 rounded-xl px-3 py-2 text-slate-200 focus:ring-cyan-500 focus:border-cyan-500 pl-9 focus:outline-none focus:ring-2 focus:ring-cyan-400"
               />
-              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" aria-hidden="true" />
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="auth-password-input" className="text-slate-300 font-semibold block mb-1">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="auth-password-input"
-                type="password"
-                required
-                placeholder="••••••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-vault-950 border border-vault-700 rounded-xl px-3 py-2 text-slate-200 focus:ring-cyan-500 focus:border-cyan-500 pl-9 focus:outline-none focus:ring-2 focus:ring-cyan-400"
-              />
-              <Lock className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" aria-hidden="true" />
+              <Mail className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
             </div>
           </div>
 
           {message && (
-            <div className="p-3 rounded-lg text-xs bg-vault-950 border border-vault-700 text-cyan-300">
+            <div className="p-2.5 rounded-lg bg-cyan-950/50 border border-cyan-800/50 text-cyan-300 text-[11px]">
               {message}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={isSubmitting}
-            className="w-full py-2.5 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-vault-950 transition-all shadow-[0_0_20px_rgba(6,182,212,0.25)] flex items-center justify-center space-x-1.5"
+            className="w-full flex items-center justify-center space-x-2 py-2 px-4 rounded-xl font-bold bg-cyan-500 hover:bg-cyan-400 text-vault-950 transition-all shadow-[0_0_15px_rgba(6,182,212,0.25)] focus:outline-none focus:ring-2 focus:ring-cyan-400"
           >
-            <span>{isSubmitting ? 'Authenticating...' : isSignUp ? 'Sign Up' : 'Sign In'}</span>
+            <span>Set Active Profile</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="pt-2 text-center text-xs text-slate-400 flex items-center justify-between border-t border-vault-800">
+        <div className="relative border-t border-vault-800 pt-3">
           <button
-            onClick={() => setIsSignUp(!isSignUp)}
-            className="text-cyan-400 hover:underline"
+            type="button"
+            onClick={handleContinueAsGuest}
+            className="w-full flex items-center justify-center space-x-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-vault-950 hover:bg-vault-850 border border-vault-700 text-slate-300 hover:text-white transition-colors focus:outline-none focus:ring-2 focus:ring-cyan-400"
           >
-            {isSignUp ? 'Already have an account? Sign in' : "Don't have an account? Sign up"}
-          </button>
-
-          <button
-            onClick={() => navigate('/')}
-            className="text-slate-400 hover:text-white"
-          >
-            Skip to Workbench
+            <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Continue in Anonymous Guest Mode</span>
           </button>
         </div>
       </div>
