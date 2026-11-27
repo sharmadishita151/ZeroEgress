@@ -1,0 +1,19 @@
+{
+  "name": "zeroegress-root",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev:client": "npm --prefix client run dev",
+    "dev:server": "npm --prefix server run dev",
+    "build:client": "npm --prefix client run build",
+    "build:server": "npm --prefix server run build",
+    "test:client": "npm --prefix client run test",
+    "test:server": "npm --prefix server test",
+    "test": "npm --prefix client run test:run && npm --prefix server test",
+    "typecheck": "npm --prefix client run typecheck && npm --prefix server run typecheck"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}
